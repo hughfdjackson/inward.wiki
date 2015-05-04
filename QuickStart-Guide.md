@@ -32,7 +32,92 @@ var server = Inward.Server({
 Inward.runHttp(server, 4000);
 ```
 
+To test it out: 
+```bash
+$ curl "http://localhost:4000/ping" -D -
+HTTP/1.1 200 OK
+Date: Mon, 04 May 2015 16:34:27 GMT
+Connection: keep-alive
+Transfer-Encoding: chunked
+
+pong
+```
+
+As you can see, Inward doesn't add anything to your headers.  That'll be the role of middleware - which we'll get to later.  You are the head honcho of your headers - it isn't Inward's business to give you defaults you might not like.
+
 # Creating a 404 route
+
+You might wonder what happens if we curl a route *other* than the one we defined above.
+
+```bash
+$ curl "localhost:4000/not-a-real-route" -D -
+HTTP/1.1 404 Not Found
+Date: Mon, 04 May 2015 16:36:40 GMT
+Connection: keep-alive
+Transfer-Encoding: chunked
+```
+
+Ah - we get a 404.  Again, because Inward is trying to get *out* of your way, it's the plainest write it could be.  Let's create a route to handle that: 
+
+```javascript
+var pingPongHandler = function(request){
+    return Response.OK('pong');
+};
+
+// a handler that returns 404 for any request
+var handle404 = function(request){
+    // Adding html as the body for our request, and setting the headers
+    return Response.NotFound('<h1>Whoopsie - the page you\'re looking for has gone AWOL</h1>') ,
+        .setIn(['headers', 'Content-Type'], 'text/html');
+};
+
+var server = Inward.Server({
+    routes: [
+        Route.Get('/ping', pingPongHandler),
+        Route.Any('*', handle404)
+    ]
+});
+
+Inward.runHttp(server, 4000);
+```
+
+You can see that we can still reach our `/ping` endpoint - this is because incoming requests try each route in order - and uses the handler of the first route that matches.  
+
+```bash
+$ curl "localhost:4000/ping" -D -
+HTTP/1.1 200 OK
+Date: Mon, 04 May 2015 16:42:05 GMT
+Connection: keep-alive
+Transfer-Encoding: chunked
+
+pong
+```
+
+If we look for a route that doesn't exist, though, we get our 404 response: 
+
+```bash
+curl "localhost:4000/not-a-real-route" -D -
+HTTP/1.1 404 Not Found
+Content-Type: text/html
+Date: Mon, 04 May 2015 16:53:23 GMT
+Connection: keep-alive
+Transfer-Encoding: chunked
+
+<h1>Whoopsie - the page you're looking for has gone AWOL</h1>
+```
+
+How does that work? Let's break down the 404 Route we created: 
+
+```javascript
+Route.Any('*', handle404)
+```
+
+* `Route.Any` creates a router that will match against any method - `GET`, `PUT`, `POST`, `DELETE`, whatever!
+* The `'*'` path matches against *any* incoming url path.
+
+In short, this route will catch everything that isn't matched in any of the above routes.
+
+# More Routes
 
 -- TODO
 
