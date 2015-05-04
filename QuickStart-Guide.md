@@ -162,12 +162,24 @@ var server = Inward.Server({
 Inward.runHttp(server, 4000);
 ```
 
-If you run this, and use curl to test it out, you'll find it works: 
+If you run this, and use curl to test it out, you'll find we can use lots of different urls, each being processed by the same handler: 
 
 ```bash
 $ curl "http://localhost:4000/hello/reader"
-hello reader                                                                                                             $ curl "http://localhost:4000/hello/world"
+hello reader
+$ curl "http://localhost:4000/hello/world"
 hello world
+```
+
+If we look at the Route code, we can see how this works:
+
+```javascript
+// Route.Get will match to any HTTP GET request, so long as the paths match up too
+// '/hello/:name' defines a routing pattern.  
+// Any section that starts with `:` is a placeholder-name, which will match any url section.  If it matches, that section will be added to the params Map, that's available on the request object.
+Route.Get('/hello/:name', function(request){ 
+  return Response.OK('hello ' + request.getIn(['params', 'name']));    
+});
 ```
 
 # Writing Middleware
