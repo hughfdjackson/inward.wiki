@@ -144,11 +144,31 @@ Map's have [lots of methods]() available on them - in our case, we used the `.se
 Map { "statusCode": "404", "statusMessage": "Not Found", "headers": Map { "Content-Type": "text/html" }, "body": "<h1> Not Found </h1>" }
 ```
 
-Note that `setIn` (in spite of its name) doesn't update the object it's called on - it creates a new object that has the change applied to it.  This might seem strange if it's new to you - but it's the core of using immutable data.  
+Note that `setIn` (in spite of its name) doesn't update the object it's called on, it creates a new object that has the change applied to it.  This might seem strange if it's new to you but it's the core of using immutable data.  
 
-# More Routes
+# Hello {insert name here}!
 
--- TODO
+Of course, we expect to be able to do lots more with our servers - such as look at parts of the url, and use information in there to create a response. Just like you'd do with an express.js app, we can do with with Inward:
+
+```javascript
+var server = Inward.Server({ 
+  routes: [
+    Route.Get('/hello/:name', function(request){ 
+      return Response.OK('hello ' + request.getIn(['params', 'name']));    
+    })
+  ]
+});
+
+Inward.runHttp(server, 4000);
+```
+
+If you run this, and use curl to test it out, you'll find it works: 
+
+```bash
+$ curl "http://localhost:4000/hello/reader"
+hello reader                                                                                                             $ curl "http://localhost:4000/hello/world"
+hello world
+```
 
 # Writing Middleware
 
