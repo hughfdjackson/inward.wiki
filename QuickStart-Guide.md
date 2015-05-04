@@ -183,4 +183,94 @@ Route.Get('/hello/:name', function(request){
 
 # Writing Middleware
 
--- TODO
+It's common practice in web dev to set up 'middleware' - layers of logic that are applied before a handler is called.  This helps us keep our handlers free from access logging, parsing, authentication & authorisation, metrics collecting and many other concerns. 
+
+Keeping it out of the handler also means that we can reuse these components with any number of handlers - you could even put them in their own repositories to share across many projects!
+
+In Inward, middleware is just a function that takes a handler, and wraps it in some before and/or after steps.
+
+## Access Logging
+
+Creating a simple logger that prints something to the console whenever a request comes in.
+
+```javascript
+var Middleware = Inward.Middleware;
+
+var isoDate = function(){
+    return (new Date()).toISOString();
+};
+
+// We want the middleware to run *before* the handler runs,
+// so we'll use the `before` helper function.
+var accessLogging = Middleware.before(function(request){
+    var logString = [isoDate(), request.get('method'), request.get('path')].join(' ');
+    console.log(logString);
+
+    // we leave the request untouched - just pass it on to the next processing step
+    return request;
+});
+
+
+var pingPongHandler = function(request) {
+    return Response.OK('pong');
+};
+
+var server = Inward.Server({
+    routes: [
+        // In addition to the ping pong handler, we're adding logging here too
+        Route.Get('/ping', accessLogging(pingPongHandler))
+    ]
+});
+
+Inward.runHttp(server, 4000);
+```
+
+Whenever we get a `/ping` request, we'll something like this in the console:
+
+```bash
+2015-05-04T20:53:28.086Z GET /ping
+```
+
+If we wanted, instead, to log the statusCode or statusMessage, we could use `after` middleware instead: 
+
+```javascript
+var accessLogging = Middleware.after(function(response){
+    var logString = [isoDate(), response.get('statusCode'), response.get('statusMessage')].join(' ');
+    console.log(logString);
+    
+    return response;
+});
+```
+
+Whenever we get a `/ping` request, we'll something like this in the console:
+
+```bash
+2015-05-04T20:54:22.055Z 200 OK
+```
+
+Of course, in the real world, both of these are useless!  You really want both of these pieces of data - and, if possible, the total time that the request took.  For that, we can use `Middleware.wrap`.  
+
+```javascript
+var accessLogging = Middleware.wrap(function(handler, request){ 
+  var startTime = Date.now();
+
+  return handler(request) // handler returns a Promise
+    .then(function(response){  
+       var timeRequestHasTaken = Date.now() - startTime;
+       var logString = isoDate() + ' : ' request.get('path') + ' : ' 
+                     + response.get('statusCode') + ' ' + response.get('statusMessage') + ' '
+                     + timeRequestHasTaken + 'ms'
+       console.log(logString);
+
+       return response;
+    });
+});
+```
+
+We should see something like this in the console:
+
+```bash
+2015-05-04T20:55:49.902Z /ping 200 OK 1ms
+```
+
+Far better!  
