@@ -251,19 +251,21 @@ Whenever we get a `/ping` request, we'll something like this in the console:
 Of course, in the real world, both of these are useless!  You really want both of these pieces of data - and, if possible, the total time that the request took.  For that, we can use `Middleware.wrap`.  
 
 ```javascript
-var accessLogging = Middleware.wrap(function(handler, request){ 
-  var startTime = Date.now();
 
-  return handler(request) // handler returns a Promise
-    .then(function(response){  
-       var timeRequestHasTaken = Date.now() - startTime;
-       var logString = isoDate() + ' : ' request.get('path') + ' : ' 
-                     + response.get('statusCode') + ' ' + response.get('statusMessage') + ' '
-                     + timeRequestHasTaken + 'ms'
-       console.log(logString);
+var accessLogging = Middleware.wrap(function(handler, request){
+    var startTime = Date.now();
 
-       return response;
-    });
+    return handler(request)
+        .then(function(response){
+            var timeRequestHasTaken = Date.now() - startTime;
+            var logString = [isoDate(), request.get('path'),
+                             response.get('statusCode'), response.get('statusMessage'),
+                             timeRequestHasTaken + 'ms'].join(' ');
+
+            console.log(logString);
+
+            return response;
+        });
 });
 ```
 
