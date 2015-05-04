@@ -57,7 +57,7 @@ Connection: keep-alive
 Transfer-Encoding: chunked
 ```
 
-Ah - we get a 404.  Again, because Inward is trying to get *out* of your way, it's the plainest write it could be.  Let's create a route to handle that: 
+Ah - we get a 404.  Again, because Inward is trying to get *out* of your way, it's the plainest 404 response it could be.  Let's create a route to handle that, so we can give the 404 our own flavour: 
 
 ```javascript
 var pingPongHandler = function(request){
@@ -67,7 +67,7 @@ var pingPongHandler = function(request){
 // a handler that returns 404 for any request
 var handle404 = function(request){
     // Adding html as the body for our request, and setting the headers
-    return Response.NotFound('<h1>Whoopsie - the page you\'re looking for has gone AWOL</h1>') ,
+    return Response.NotFound('<h1>Whoopsie - the page you\'re looking for has gone AWOL</h1>')
         .setIn(['headers', 'Content-Type'], 'text/html');
 };
 
@@ -116,6 +116,35 @@ Route.Any('*', handle404)
 * The `'*'` path matches against *any* incoming url path.
 
 In short, this route will catch everything that isn't matched in any of the above routes.
+
+But what about that weird handler function (you may or may not be asking)?? Let's take another look at that:
+
+```javascript
+var handle404 = function(request){
+    return Response.NotFound('<h1>Whoopsie - the page you\'re looking for has gone AWOL</h1>')
+        .setIn(['headers', 'Content-Type'], 'text/html');
+};
+```
+The thing to understand here is that all Responses are [immutable.js Maps](https://github.com/facebook/immutable-js#getting-started) - the immutable version of a plain old javascript object.
+
+You can see this in the REPL: 
+
+```bash
+$ node
+> var Response = require('inward').Response;
+undefined
+> Response.NotFound('<h1> Not Found </h1>')
+Map { "statusCode": "404", "statusMessage": "Not Found", "headers": Map {}, "body": "<h1> Not Found </h1>" }
+```
+
+Map's have [lots of methods]() available on them - in our case, we used the `.setIn` method, which allows you to set a property on a child object - in our case, we want to set a property on the nested "headers" Map:
+
+```bash
+> Response.NotFound('<h1> Not Found </h1>').setIn(['headers', 'Content-Type'], 'text/html')
+Map { "statusCode": "404", "statusMessage": "Not Found", "headers": Map { "Content-Type": "text/html" }, "body": "<h1> Not Found </h1>" }
+```
+
+Note that `setIn` (in spite of its name) doesn't update the object it's called on - it creates a new object that has the change applied to it.  This might seem strange if it's new to you - but it's the core of using immutable data.  
 
 # More Routes
 
