@@ -29,10 +29,10 @@ var server = Inward.Server({
 });
 
 // Finally, we just need to run the server:
-Inward.runWith(server, http.createServer, 8080);
+Inward.runHttp(server, 4000);
 ```
 
-# Writing Routes
+# Creating a 404 route
 
 -- TODO
 
