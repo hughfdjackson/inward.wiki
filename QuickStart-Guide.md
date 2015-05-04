@@ -11,7 +11,6 @@ npm install inward --save
 There's not much to do to create a server: 
 
 ```javascript
-var http = require('http'); 
 var Inward = require('inward');
 var Response = Inward.Response; // contains constructors to use in our route handler
 var Route = Inward.Route; // contains constructors for creating routes
